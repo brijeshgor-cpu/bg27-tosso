@@ -287,9 +287,16 @@ const who=p=>p?NAMES[p]:"You";
 const held=()=>!$("menu").hidden||!!document.querySelector("dialog[open]:not(#dEnd)");
 
 /* ---------- state ---------- */
+/* fair random number below n from the browser's cryptographic generator (no modulo bias) */
+function rnd(n){
+  const b=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;
+  do{crypto.getRandomValues(b)}while(b[0]>=lim);
+  return b[0]%n;
+}
 function freshHand(scores,hn){
+  // a new, fully shuffled deck every hand (Fisher-Yates)
   const d=[...Array(52).keys()];
-  for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  for(let i=51;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}
   const hands=[0,1,2,3].map(p=>d.slice(p*13,p*13+13));
   const lead=hands.findIndex(h=>h.includes(AS));
   return {hands,gone:[],trick:[],leader:lead,turn:lead,first:true,scores,hn,voids:[0,1,2,3].map(()=>[0,0,0,0]),known:[[],[],[],[]],log:[],res:null,phase:"play",deal:true};
@@ -489,12 +496,25 @@ function planPick(st,p){
   }
   return best;
 }
+/* What player p can see, and nothing more: their own hand, every card played, cards they watched
+   someone pick up, and who has shown they're out of a suit. Other hands are blanked (-1), so the
+   opponents cannot read your cards or each other's. */
+function viewFor(p){
+  return {hands:S.hands.map((h,q)=>{
+      if(q===p) return h.slice();
+      const kn=(S.known[q]||[]).filter(c=>h.includes(c));
+      return kn.concat(Array(h.length-kn.length).fill(-1));
+    }),
+    known:S.known.map((k,q)=>q===p?[]:(k||[]).filter(c=>S.hands[q].includes(c))),
+    gone:S.gone.slice(),trick:S.trick.map(x=>({p:x.p,c:x.c})),leader:S.leader,turn:S.turn,first:S.first,
+    voids:S.voids.map(v=>v.slice())};
+}
 function aiPick(p){
-  const L=legal(p);
+  const V=viewFor(p),L=legalS(V,p);
   if(L.length===1) return L[0];
-  if(CFG.diff==="e") return L[Math.floor(Math.random()*L.length)];
-  if(CFG.diff==="c") return aiHeur(S,p);
-  return planPick(S,p);
+  if(CFG.diff==="e") return L[rnd(L.length)];
+  if(CFG.diff==="c") return aiHeur(V,p);
+  return planPick(V,p);
 }
 let toastT;
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),2600)}
@@ -660,7 +680,7 @@ function start(data){
   else showMenu();
   layout();
 }
-if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},go:()=>go(0),bench(n,pol){ // seat 0 uses pol ('plan'|'heur'), others use rules of thumb; returns hand wins per seat
+if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},viewFor,aiPick,deal:()=>freshHand([0,0,0,0],1),go:()=>go(0),bench(n,pol){ // seat 0 uses pol ('plan'|'heur'), others use rules of thumb; returns hand wins per seat
   const wins=[0,0,0,0];let t0=performance.now(),dec=0,dt=0;
   for(let g=0;g<n;g++){const f=freshHand([0,0,0,0],1);f.known=[[],[],[],[]];let st=f,r=-1;
     for(let k=0;k<800&&r<0;k++){const p=st.turn;let c;

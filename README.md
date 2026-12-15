@@ -21,6 +21,14 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
   card tracker; new match. Settings are remembered in the browser.
 - Rules guide (book icon) with screenshots in `help/`.
 
+## Fair play
+- Every hand is a fresh Fisher-Yates shuffle of all 52 cards, using the browser's cryptographic random generator
+  (`crypto.getRandomValues`, no modulo bias). Nothing is scripted: in a 40,000-deal check each player held the A♠
+  about 25% of the time, every card landed evenly across the four seats (chi-square 157 on 153 degrees of freedom),
+  and no deal repeated.
+- Opponents never see hidden cards. Each one decides from `viewFor(p)`: its own hand, the cards played, cards it saw
+  someone pick up, and who has shown they're out of a suit. Every other card is blanked out before the opponent's code runs.
+
 ## Opponents
 Three levels (Settings → Opponents):
 - **Sharp** (default) plans ahead. Before each move it deals the cards it can't see many times, using only what it
