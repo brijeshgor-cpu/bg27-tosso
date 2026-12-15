@@ -183,6 +183,12 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
  .me-area{border-radius:0 0 22px 22px}
  #pile span{display:none}
 }
+.last{display:inline-flex;align-items:center;gap:5px;background:var(--p1);color:#fff;font:600 12px Outfit,sans-serif;padding:2px 9px;border-radius:9px;white-space:nowrap;animation:lc 1.1s ease-in-out infinite}
+.last::before{content:"";width:9px;height:13px;border-radius:2px;background:#fff}
+@keyframes lc{50%{transform:scale(1.1)}}
+.seat.one .av{box-shadow:0 0 0 3px var(--surf),0 0 0 6px var(--p1)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);translate:-50% -20px;opacity:0;z-index:15;background:var(--p1);color:#fff;font-weight:600;padding:10px 18px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none;transition:opacity .3s,translate .3s;white-space:nowrap}
+#toast.show{opacity:1;translate:-50% 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -210,6 +216,7 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
  <aside class="side" id="side"><section class="panel"><h2>Recent tricks</h2><ul class="log"></ul></section><section class="panel"><h2>Card tracker</h2><div class="trkBox"></div></section></aside>
 </div>
 
+<div id="toast" role="status"></div>
 <div id="menu">
  <div class="mbox">
   <img src="icons/icon.svg" alt="">
@@ -244,7 +251,7 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
    <ul><li>Standard 52-card deck, four players: you and three computer opponents (Mira, Otto and Juno).</li><li>Everyone gets 13 cards. Aces are high.</li><li>Whoever holds the A♠ leads it to the first trick of each hand.</li></ul></section>
   <section class="step" id="g-table"><h3><i style="background:var(--p1)">2</i>Reading the table</h3>
    <figure><img src="help/table.jpg" alt="The game table with three opponents, the trick in the middle and your hand at the bottom" loading="lazy"><figcaption>The bar at the top always says whose turn it is. The player who is playing has a glowing ring; when it's you, your hand is outlined and the cards you can play are raised.</figcaption></figure>
-   <ul><li>Each opponent shows their points, how many cards they hold, and the suits they're known to be out of.</li><li>Each played card carries a coloured tag with the player's name.</li><li>Your points and card count are in the bottom corner of the table.</li><li>Play goes clockwise: you, Mira, Otto, Juno.</li><li>The pause button (two bars) stops the game. Your game is saved, so Continue on the main menu picks it up later.</li></ul></section>
+   <ul><li>Each opponent shows their points, how many cards they hold, and the suits they're known to be out of.</li><li>Each played card carries a coloured tag with the player's name.</li><li>Your points and card count are in the bottom corner of the table.</li><li>A pulsing red <b>Last card</b> badge marks anyone down to one card, and a banner announces it.</li><li>Play goes clockwise: you, Mira, Otto, Juno.</li><li>The pause button (two bars) stops the game. Your game is saved, so Continue on the main menu picks it up later.</li></ul></section>
   <section class="step" id="g-follow"><h3><i style="background:var(--p2)">3</i>Following suit</h3>
    <p>The first card of a trick sets the <b>led suit</b>. If you have that suit, you must play a card of it, any one you like. Only those cards are raised in your hand.</p>
    <figure><img src="help/follow.jpg" alt="Your hand with only the hearts raised, because hearts were led" loading="lazy"><figcaption>Hearts were led, so only your hearts can be played.</figcaption></figure></section>
@@ -313,6 +320,7 @@ function play(p,c,from){
   S.known[p]=S.known[p].filter(x=>x!==c);
   if(S.trick.length&&su(c)!==led()) S.voids[p][led()]=1;
   S.trick.push({p,c});S.deal=false;
+  if(h.length===1) toast(p?NAMES[p]+" is down to the last card":"You're down to your last card");
   if(S.trick.length===4||su(c)!==su(S.trick[0].c)){S.phase="show";S.res=result()}else S.turn=(p+1)%4;
   render();
   const el=document.querySelector(`#slots .slot.${SEAT[p]} .card`);
@@ -488,6 +496,8 @@ function aiPick(p){
   if(CFG.diff==="c") return aiHeur(S,p);
   return planPick(S,p);
 }
+let toastT;
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),2600)}
 /* ---------- animation ---------- */
 const mid=r=>({x:r.left+r.width/2,y:r.top+r.height/2,w:r.width});
 function seatRect(p){return p===0?$("hand").getBoundingClientRect():document.querySelector(`#seat${p} .av`).getBoundingClientRect()}
@@ -553,12 +563,12 @@ function render(){
   $("turn").innerHTML=turnHTML();
   for(let p=1;p<4;p++){
     const n=S.hands[p].length,on=S.phase==="play"&&S.turn===p,el=$("seat"+p);
-    el.classList.toggle("on",on);el.style.setProperty("--pc",PC[p]);
-    el.innerHTML=`<div class="av" style="background:${PC[p]}">${NAMES[p][0]}</div><div class="si"><div class="nm">${NAMES[p]}<span class="pts" style="background:${PC[p]}">${S.scores[p]}</span></div><div class="cnt">${n} card${n===1?"":"s"}</div><div class="voids">${S.voids[p].map((x,s)=>x?`<span class="vd">no <span class="c${s}">${SY[s]}</span></span>`:"").join("")}</div></div>`;
+    el.classList.toggle("on",on);el.classList.toggle("one",n===1);el.style.setProperty("--pc",PC[p]);
+    el.innerHTML=`<div class="av" style="background:${PC[p]}">${NAMES[p][0]}</div><div class="si"><div class="nm">${NAMES[p]}<span class="pts" style="background:${PC[p]}">${S.scores[p]}</span></div><div class="cnt">${n===1?'<span class="last">Last card</span>':n+" cards"}</div><div class="voids">${S.voids[p].map((x,s)=>x?`<span class="vd">no <span class="c${s}">${SY[s]}</span></span>`:"").join("")}</div></div>`;
   }
   const myTurn=S.phase==="play"&&S.turn===0,L=new Set(myTurn?legal(0):[]),Ld=led();
   $("meArea").classList.toggle("on",myTurn);
-  $("meChip").innerHTML=`<span class="av" style="background:var(--p0)">Y</span><b>You</b><span class="pts" style="background:var(--p0)">${S.scores[0]}</span><span class="cnt">${S.hands[0].length} cards</span>`;
+  $("meChip").innerHTML=`<span class="av" style="background:var(--p0)">Y</span><b>You</b><span class="pts" style="background:var(--p0)">${S.scores[0]}</span>${S.hands[0].length===1?'<span class="last">Last card</span>':`<span class="cnt">${S.hands[0].length} cards</span>`}`;
   $("hand").innerHTML=sortHand(S.hands[0]).map(c=>cardHTML(c,myTurn?(L.has(c)?"ok":"no"):"","button",`data-c="${c}" ${myTurn&&L.has(c)?"":'tabindex="-1"'}`)).join("");
   fit();
   const top=S.trick.length?topOf(S.trick,Ld):null;
