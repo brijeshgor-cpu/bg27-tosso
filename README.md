@@ -1,0 +1,28 @@
+# BG27 Tosso
+
+A four-player shedding card game: you against three computer opponents (Mira, Otto and Juno).
+Everything is in one page, `index.html`, with no build step. Open it in a browser to play.
+
+## Rules
+- Standard 52-card deck, 13 cards each, aces high. Whoever holds the A♠ leads it to start each hand.
+- Follow the led suit with any card of that suit. If you can't, play any card: that **breaks** the trick.
+- **Clean trick** (everyone followed): the four cards are discarded. **Broken trick**: the highest card of the led
+  suit picks up all four. Either way, the highest card of the led suit leads next.
+- After each trick, the first player in that trick's play order with an empty hand wins the hand (no ties): +10.
+- First to 30 points wins the match.
+
+## Features
+- Clear turn indicator, coloured player tags on every card played, and the suits each opponent is known to be out of.
+- Smooth card animations: dealing, playing, sweeping a trick to the discard pile or to the player who picks up.
+- Settings (gear icon): light, dark or auto theme; opponent speed (slow, normal, fast); sharp or casual opponents;
+  card tracker; new match. Settings are remembered in the browser.
+- Rules guide (book icon) with screenshots in `help/`.
+
+## Opponents
+"Sharp" opponents remember which suits each player is out of and which cards are gone. They lead suits that will break
+when someone else holds a higher card, play under the top card when a trick might break, and dump high cards (or
+their last card of a suit) when they can't follow. "Casual" opponents play a random legal card.
+
+## Tools (need Node and Playwright)
+- `node tools/screens.cjs` rebuilds the guide screenshots from staged game states (`index.html?test`).
+- `node tools/playtest.cjs [phone] [seconds]` plays a full match by clicking and reports script errors and sideways overflow.

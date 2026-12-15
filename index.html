@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BG27 Tosso</title>
+<meta name="claude:search" content="A four-player card game against three computer opponents with large, colourful cards and smooth animations. Follow suit or break the trick; breaking makes the highest card of the led suit pick up the pile, and the first player to empty their hand scores 10 points, first to 30 wins. Has an illustrated rules guide, light and dark mode and adjustable opponent speed; similar to shedding games like Bhabhi or Getaway.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#F5F4F0,#0F1116);--surf:light-dark(#FFFFFF,#191C24);--surf2:light-dark(#EFEEEA,#222632);
+ --ink:light-dark(#16181D,#F2F2F4);--dim:light-dark(#6B6F78,#9EA3AE);--line:light-dark(#E4E2DC,#2A2E3A);
+ --tbl:light-dark(linear-gradient(160deg,#ECEBFF 0%,#FFF0EE 55%,#FFF7E6 100%),linear-gradient(160deg,#1C1C33 0%,#2A1B22 55%,#2A2416 100%));
+ --p0:#6C5CE7;--p1:#FF5A5F;--p2:#F59F00;--p3:#0CA678;
+ --sS:#1E2230;--sH:#E03131;--sC:#1C7ED6;--sD:#F76707;
+ --cw:clamp(60px,9.4vw,104px);--r:16px;--shadow:0 1px 2px rgba(20,20,30,.06),0 8px 24px rgba(20,20,30,.08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:1200px;margin:auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.logo{display:flex;align-items:center;gap:12px}
+.mark{display:grid;grid-template-columns:repeat(2,14px);gap:4px}
+.mark i{width:14px;height:14px;border-radius:5px}
+.logo h1{font-size:clamp(26px,3.6vw,34px);font-weight:700;letter-spacing:-.01em}
+.logo h1 span{color:var(--dim);font-weight:500}
+.icons{display:flex;gap:8px}
+.ib{width:48px;height:48px;border-radius:50%;border:0;background:var(--surf);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{background:var(--surf2)}
+:focus-visible{outline:3px solid var(--p0);outline-offset:3px}
+/* scores */
+.scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.sc{background:var(--surf);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);display:grid;gap:6px}
+.sc .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.sc .h span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .h b{font:700 22px Outfit,sans-serif}
+.sc .h b small{font-size:13px;color:var(--dim);font-weight:500}
+.bar{height:6px;border-radius:3px;background:var(--surf2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+/* turn bar */
+.turn{display:flex;justify-content:center;margin-bottom:16px;min-height:56px}
+.tb{display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:30px;background:var(--surf);box-shadow:var(--shadow);font-size:17px;max-width:100%;transition:background .3s}
+.tb .av{flex:none}
+.tb.me{background:var(--p0);color:#fff}
+.tb.me .av{background:#fff!important;color:var(--p0)}
+.tb.res{border:2px solid var(--line)}
+.tb.res.brk{border-color:var(--p1)}
+.tb b{font-weight:600}
+.dots{display:inline-flex;gap:4px;margin-left:2px}
+.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+/* table */
+#table{background:var(--tbl);border-radius:28px;padding:clamp(14px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);grid-template-areas:"w n e" "w c e";gap:10px 12px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;align-self:center}
+.seat.n{grid-area:n}.seat.w{grid-area:w}.seat.e{grid-area:e}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 22px Outfit,sans-serif;transition:box-shadow .3s,transform .3s}
+.seat.on .av{box-shadow:0 0 0 4px var(--surf),0 0 0 8px var(--pc);transform:scale(1.08);animation:ring 1.6s infinite}
+@keyframes ring{50%{box-shadow:0 0 0 4px var(--surf),0 0 0 13px color-mix(in srgb,var(--pc) 30%,transparent)}}
+.seat .nm{font-weight:600;display:flex;align-items:center;gap:6px}
+.seat.on .nm{color:var(--pc)}
+.cnt{font-size:14px;color:var(--dim)}
+.voids{display:flex;gap:4px;min-height:24px;justify-content:center;flex-wrap:wrap}
+.vd{font-size:13px;padding:1px 8px;border-radius:10px;background:var(--surf);color:var(--dim)}
+.fan{display:flex;justify-content:center;height:46px;margin-top:2px}
+.bk{width:32px;height:46px;border-radius:6px;flex:none;background:var(--back);box-shadow:0 1px 3px rgba(0,0,0,.18);border:2px solid #fff}
+.bk+.bk{margin-left:-24px}
+:root{--back:repeating-linear-gradient(135deg,#6C5CE7 0 6px,#7f71f0 6px 12px)}
+.center{grid-area:c;position:relative;min-height:calc(var(--cw)*3.15 + 70px)}
+.slot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px}
+.slot.s{bottom:0;left:50%;translate:-50% 0}.slot.n{top:0;left:50%;translate:-50% 0}
+.slot.w{left:4%;top:50%;translate:0 -50%}.slot.e{right:4%;top:50%;translate:0 -50%}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:10px;color:#fff;white-space:nowrap}
+.tag.x{background:var(--surf)!important;color:var(--p1);border:1.5px solid var(--p1)}
+#pile{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+#pile .bk{width:26px;height:36px;border-width:1.5px;opacity:.55}
+.hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px;text-align:center;pointer-events:none;padding:0 22%}
+/* cards */
+.card{--w:var(--cw);width:var(--w);height:calc(var(--w)*1.42);border-radius:calc(var(--w)*.12);background:#fff;position:relative;flex:none;border:0;padding:0;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(20,20,40,.12);font-family:Outfit,sans-serif;user-select:none;-webkit-user-select:none;transition:translate .18s ease,box-shadow .2s}
+.card .ix{position:absolute;left:8%;top:5%;display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:700;font-size:calc(var(--w)*.25)}
+.card .ix i{font-style:normal;font-size:calc(var(--w)*.21)}
+.card .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.56);padding-top:14%}
+.card .ix,.card .pip{pointer-events:none}
+.c0{color:light-dark(#1E2230,#E6E8EE)}.card.c0{color:var(--sS)}.c1{color:var(--sH)}.c2{color:var(--sC)}.c3{color:var(--sD)}
+.card.win{box-shadow:0 0 0 4px var(--wc),0 8px 22px rgba(20,20,40,.2)}
+.card.off{box-shadow:0 0 0 3px var(--p1),0 6px 16px rgba(20,20,40,.12)}
+/* hand */
+.me-area{margin-top:22px;border-radius:24px;padding:14px 10px 18px;transition:background .3s,box-shadow .3s}
+.me-area.on{background:color-mix(in srgb,var(--p0) 10%,transparent);box-shadow:inset 0 0 0 2px var(--p0)}
+.me-h{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:6px}
+.me-h .av{width:36px;height:36px;font-size:16px}
+.me-h b{font:600 17px Outfit,sans-serif}
+#hand{display:flex;justify-content:center;padding-top:22px;min-height:calc(var(--cw)*1.42 + 26px)}
+#hand .card+.card{margin-left:var(--ov,6px)}
+#hand .card.ok{cursor:pointer;translate:0 -16px}
+#hand .card.ok:hover{translate:0 -26px;box-shadow:0 0 0 3px var(--p0),0 12px 26px rgba(20,20,40,.2)}
+#hand .card.no{filter:saturate(.4) brightness(.86)}
+/* below */
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-block:28px 48px}
+.panel{background:var(--surf);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.panel h2{font-size:20px;margin-bottom:12px}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:300px;overflow:auto}
+#log li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:15px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#log li .pl{display:inline-flex;align-items:center;gap:5px}
+#log .d{width:9px;height:9px;border-radius:50%;display:inline-block}
+#log .k{font:600 15px Outfit,sans-serif}
+#log .rs{margin-left:auto;font-size:13px;color:var(--dim)}
+#log .rs.brk{color:var(--p1);font-weight:600}
+.trk{display:grid;gap:5px}
+.trk .ln{display:grid;grid-template-columns:22px repeat(13,minmax(0,1fr));gap:3px;align-items:center}
+.trk .k{height:28px;border-radius:6px;background:var(--surf2);font:600 13px Outfit,sans-serif;display:grid;place-items:center}
+.trk .k.g{opacity:.25}.trk .k.m{box-shadow:inset 0 0 0 2px var(--p0)}
+.trk .k.kn{color:#fff}
+.small{color:var(--dim);font-size:14px}
+/* dialogs */
+dialog{border:0;border-radius:24px;padding:0;background:var(--surf);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(10,10,20,.45);backdrop-filter:blur(3px)}
+dialog[open]{animation:pop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px;position:sticky;top:0;background:var(--surf);z-index:1}
+.dh h2{font-size:24px}
+.db{padding:6px 20px 22px}
+.field{padding-block:14px;border-bottom:1px solid var(--line)}
+.field:last-of-type{border:0}
+.field>span{display:block;font-weight:600;margin-bottom:8px}
+.seg{display:flex;background:var(--surf2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--surf);box-shadow:var(--shadow);font-weight:600}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;min-height:44px}
+.sw input{appearance:none;width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked{background:var(--p0)}.sw input:checked::after{left:25px}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--p0);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--surf2);color:var(--ink)}
+.guide{width:min(820px,calc(100vw - 24px))}
+.toc{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 12px;position:sticky;top:62px;background:var(--surf);z-index:1}
+.toc a{flex:none;padding:8px 14px;border-radius:18px;background:var(--surf2);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+.step{padding-block:18px;border-bottom:1px solid var(--line)}
+.step:last-child{border:0}
+.step h3{font-size:20px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.step h3 i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:15px;flex:none}
+.step p,.step li{margin:0 0 8px;max-width:68ch}
+.step ul{padding-left:20px;margin:0 0 8px}
+.step img{width:100%;border-radius:14px;margin-top:8px;border:1px solid var(--line);display:block}
+.step figcaption{font-size:14px;color:var(--dim);margin-top:6px}
+.step figure{margin:0}
+.end{text-align:center}
+.end .av{width:76px;height:76px;font-size:34px;margin:6px auto 10px}
+.end h2{font-size:30px;margin-bottom:6px}
+.end .rows{display:grid;gap:10px;margin:18px 0 22px;text-align:left}
+.end .row{display:grid;grid-template-columns:5em minmax(0,1fr) 2.5em;gap:10px;align-items:center}
+.end .row b{text-align:right;font-family:Outfit,sans-serif}
+@media(max-width:700px){
+ #table{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"w n e" "c c c";border-radius:22px;padding:14px 10px}
+ .fan{display:none}.av{width:44px;height:44px;font-size:19px}
+ .scores{gap:8px}.sc{padding:8px 10px}.sc .h{flex-direction:column;align-items:flex-start;gap:0}.sc .h b{font-size:19px}
+ .below{grid-template-columns:minmax(0,1fr)}
+ .tb{font-size:15px}
+ .center{--cw:clamp(54px,15vw,72px)}
+ .slot.w{left:0}.slot.e{right:0}
+ #pile span{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <div class="logo"><div class="mark" aria-hidden="true"><i style="background:var(--p0)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i></div><h1>Tosso <span>BG27</span></h1></div>
+  <div class="icons">
+   <button class="ib" id="bRules" aria-label="Rules and guide" title="Rules and guide"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg></button>
+   <button class="ib" id="bSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+ </div>
+ <div class="scores" id="scores"></div>
+ <div class="turn" id="turn" aria-live="polite"></div>
+ <div id="table">
+  <div class="seat w" id="seat1"></div>
+  <div class="seat n" id="seat2"></div>
+  <div class="seat e" id="seat3"></div>
+  <div class="center" id="center"><div id="pile"><div class="bk"></div><span id="pileN">0 discarded</span></div><div id="slots"></div></div>
+ </div>
+ <div class="me-area" id="meArea"><div class="me-h" id="meH"></div><div id="hand"></div></div>
+ <div class="below">
+  <section class="panel"><h2>Recent tricks</h2><ul id="log"></ul></section>
+  <section class="panel" id="trkP"><h2>Card tracker</h2><p class="small" id="trkOff">Turn on the card tracker in Settings to see which cards are gone. Remembering them yourself is part of the skill.</p><div class="trk" id="trk"></div><p class="small" id="trkKey" style="margin:12px 0 0">Faded: discarded. Outlined: in your hand. Coloured: picked up, so you know who holds it.</p></section>
+ </div>
+</div>
+
+<dialog id="dSet" aria-labelledby="setT">
+ <div class="dh"><h2 id="setT">Settings</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="db">
+  <div class="field"><span>Appearance</span><div class="seg" data-k="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  <div class="field"><span>Opponent speed</span><div class="seg" data-k="speed"><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div></div>
+  <div class="field"><span>Opponents</span><div class="seg" data-k="diff"><button data-v="n">Sharp</button><button data-v="e">Casual</button></div></div>
+  <div class="field"><label class="sw"><span><b>Card tracker</b><br><span class="small">Shows which cards are gone</span></span><input type="checkbox" id="trkOn"></label></div>
+  <div class="field" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="newm">Start a new match</button></div>
+ </div>
+</dialog>
+
+<dialog id="dRules" class="guide" aria-labelledby="ruT">
+ <div class="dh"><h2 id="ruT">How to play</h2><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <nav class="toc"><a href="#g-goal">Goal</a><a href="#g-table">The table</a><a href="#g-follow">Following</a><a href="#g-break">Breaking</a><a href="#g-clean">Clean tricks</a><a href="#g-win">Winning</a><a href="#g-tips">Tips</a></nav>
+ <div class="db">
+  <section class="step" id="g-goal"><h3><i style="background:var(--p0)">1</i>The goal</h3>
+   <p>Be the first to get rid of all your cards. Each hand you win scores <b>10 points</b>. The first player to <b>30 points</b> wins the match.</p>
+   <ul><li>Standard 52-card deck, four players: you and three computer opponents (Mira, Otto and Juno).</li><li>Everyone gets 13 cards. Aces are high.</li><li>Whoever holds the A♠ leads it to the first trick of each hand.</li></ul></section>
+  <section class="step" id="g-table"><h3><i style="background:var(--p1)">2</i>Reading the table</h3>
+   <figure><img src="help/table.jpg" alt="The game table with three opponents, the trick in the middle and your hand at the bottom" loading="lazy"><figcaption>The bar at the top always says whose turn it is. The player who is playing has a glowing ring; when it's you, your hand area lights up and the cards you can play are raised.</figcaption></figure>
+   <ul><li>Each played card carries a coloured tag with the player's name.</li><li>Under each opponent: how many cards they hold, and the suits they're known to be out of.</li><li>Play goes clockwise: you, Mira, Otto, Juno.</li></ul></section>
+  <section class="step" id="g-follow"><h3><i style="background:var(--p2)">3</i>Following suit</h3>
+   <p>The first card of a trick sets the <b>led suit</b>. If you have that suit, you must play a card of it, any one you like. Only those cards are raised in your hand.</p>
+   <figure><img src="help/follow.jpg" alt="Your hand with only the hearts raised, because hearts were led" loading="lazy"><figcaption>Hearts were led, so only your hearts can be played.</figcaption></figure></section>
+  <section class="step" id="g-break"><h3><i style="background:var(--p1)">4</i>Breaking a trick</h3>
+   <p>If you have none of the led suit, play any card. That <b>breaks</b> the trick. When the trick ends, the player with the highest card of the led suit <b>picks up all four cards</b> into their hand and leads next.</p>
+   <figure><img src="help/break.jpg" alt="A broken trick: one player played a different suit, and the highest card of the led suit is outlined" loading="lazy"><figcaption>The card that broke the trick has a red outline; the highest card of the led suit is ringed in the colour of the player who picks up.</figcaption></figure></section>
+  <section class="step" id="g-clean"><h3><i style="background:var(--p3)">5</i>Clean tricks</h3>
+   <p>If everyone follows suit, all four cards are <b>discarded</b> for good. The highest card leads the next trick.</p>
+   <figure><img src="help/clean.jpg" alt="A clean trick where all four players followed suit" loading="lazy"><figcaption>All four followed spades, so the cards go to the discard pile.</figcaption></figure></section>
+  <section class="step" id="g-win"><h3><i style="background:var(--p0)">6</i>Winning a hand</h3>
+   <p>Hands are checked at the end of each trick. If you play your last card but then have to pick up, you pick up. The first player to finish a trick with no cards wins the hand. If two players run out in the same trick, the one who played earlier in that trick wins, so there is never a tie.</p>
+   <figure><img src="help/win.jpg" alt="The end-of-hand screen showing the winner and the scores" loading="lazy"><figcaption>The winner scores 10. Deal again until someone reaches 30.</figcaption></figure></section>
+  <section class="step" id="g-tips"><h3><i style="background:var(--p2)">7</i>Tips</h3>
+   <ul><li><b>Never pick up.</b> One pick-up is four extra cards, which usually costs you the hand.</li><li><b>Watch who is out of a suit.</b> Leading that suit will break, so only do it when someone else holds a higher card than yours.</li><li><b>Play under the top card</b> when the trick might break, so someone else is highest.</li><li><b>When you can't follow, dump your dangerous cards:</b> high cards, or your last card of a suit so you're out of it too.</li><li><b>Remember the high cards.</b> Once the A and K of a suit are gone, your Q is the one that picks up.</li></ul></section>
+ </div>
+</dialog>
+
+<dialog id="dEnd" aria-labelledby="endT"><div class="db end" style="padding-top:24px"><div class="av" id="endAv"></div><h2 id="endT"></h2><p class="small" id="endP"></p><div class="rows" id="endRows"></div><button class="btn" id="endB"></button></div></dialog>
+
+<script>
+{
+const SY=["♠︎","♥︎","♣︎","♦︎"],SN=["spades","hearts","clubs","diamonds"],RN=["","","2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+const NAMES=["You","Mira","Otto","Juno"],SEAT=["s","w","n","e"],PC=["var(--p0)","var(--p1)","var(--p2)","var(--p3)"],AS=12,WIN=30;
+const SPEED={slow:{think:1900,fly:700,show:2800,sweep:750},normal:{think:1200,fly:520,show:2000,sweep:600},fast:{think:650,fly:340,show:1100,sweep:420}};
+const su=c=>Math.floor(c/13),rk=c=>c%13+2,nm=c=>RN[rk(c)]+SY[su(c)];
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CFG=Object.assign({theme:"auto",speed:"normal",diff:"n",trk:false},store.get("tosso.cfg")||{});
+const T=()=>SPEED[CFG.speed]||SPEED.normal;
+let S,timer=null,gen=0,PAUSE=false;
+const who=p=>p?NAMES[p]:"You";
+
+/* ---------- state ---------- */
+function freshHand(scores,hn){
+  const d=[...Array(52).keys()];
+  for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  const hands=[0,1,2,3].map(p=>d.slice(p*13,p*13+13));
+  const lead=hands.findIndex(h=>h.includes(AS));
+  return {hands,gone:[],trick:[],leader:lead,turn:lead,first:true,scores,hn,voids:[0,1,2,3].map(()=>[0,0,0,0]),known:[[],[],[],[]],log:[],res:null,phase:"play",deal:true};
+}
+function newMatch(){gen++;clearTimeout(timer);S=freshHand([0,0,0,0],1);render();go()}
+function nextHand(){gen++;S=freshHand(S.scores,S.hn+1);render();go()}
+const led=()=>S.trick.length?su(S.trick[0].c):-1;
+function legal(p){
+  const h=S.hands[p];
+  if(!S.trick.length) return S.first?[AS]:h.slice();
+  const f=h.filter(c=>su(c)===led());
+  return f.length?f:h.slice();
+}
+function topOf(cs,L){return cs.filter(x=>su(x.c)===L).reduce((a,b)=>rk(b.c)>rk(a.c)?b:a)}
+function result(){
+  const L=led(),cs=S.trick,br=cs.filter(x=>su(x.c)!==L).map(x=>x.p);
+  return {L,w:topOf(cs,L).p,broken:br.length>0,br};
+}
+
+/* ---------- flow ---------- */
+function play(p,c,from){
+  if(S.phase!=="play"||S.turn!==p) return;
+  const before=handRects();
+  const h=S.hands[p];h.splice(h.indexOf(c),1);
+  S.known[p]=S.known[p].filter(x=>x!==c);
+  if(S.trick.length&&su(c)!==led()) S.voids[p][led()]=1;
+  S.trick.push({p,c});S.deal=false;
+  if(S.trick.length===4){S.phase="show";S.res=result()}else S.turn=(p+1)%4;
+  render();
+  const el=document.querySelector(`#slots .slot.${SEAT[p]} .card`);
+  if(el&&from) fly(el,from,T().fly,p?0.45:1);
+  if(p===0) flipHand(before);
+  if(S.phase==="show") later(sweep,T().fly+T().show);
+  else go(T().fly);
+}
+function later(fn,ms){clearTimeout(timer);const g=gen;timer=setTimeout(function run(){if(g!==gen)return;if(PAUSE||document.querySelector("dialog[open]:not(#dEnd)")){timer=setTimeout(run,300);return}fn()},ms)}
+function go(extra=0){
+  if(S.phase!=="play"||S.turn===0) return;
+  later(()=>{const p=S.turn;play(p,aiPick(p),seatRect(p))},extra+T().think);
+}
+async function sweep(){
+  const r=S.res,g=gen;
+  const target=r.broken?seatRect(r.w):$("pile").getBoundingClientRect();
+  const els=[...document.querySelectorAll("#slots .card")];
+  if(!RM()) await Promise.all(els.map((el,i)=>flyTo(el,target,T().sweep,i*60)));
+  if(g!==gen) return;
+  apply();
+}
+function apply(){
+  const r=S.res,cs=S.trick,cards=cs.map(x=>x.c);
+  if(r.broken){S.hands[r.w].push(...cards);S.known[r.w].push(...cards);cards.forEach(c=>S.voids[r.w][su(c)]=0)}
+  else S.gone.push(...cards);
+  S.log.unshift({cs,w:r.w,broken:r.broken});
+  S.trick=[];S.leader=S.turn=r.w;S.first=false;S.res=null;
+  const outs=cs.map(x=>x.p).filter(p=>S.hands[p].length===0);
+  let picked=r.broken&&r.w===0?cards:null;
+  if(outs.length){
+    const o=outs[0];S.scores[o]+=10;S.phase=S.scores[o]>=WIN?"match":"hand";S.end={o,also:outs.slice(1)};
+    render();showEnd();return;
+  }
+  S.phase="play";render();
+  if(picked) flyIntoHand(picked);
+  go(picked?T().fly:300);
+}
+function showEnd(){
+  const {o,also}=S.end,m=S.phase==="match";
+  $("endAv").textContent=NAMES[o][0];$("endAv").style.background=PC[o];
+  $("endT").textContent=m?(o?NAMES[o]+" wins the match":"You win the match!"):(o?NAMES[o]+" wins the hand":"You win the hand!");
+  $("endP").textContent=(o?NAMES[o]+" emptied":"You emptied")+" their hand first: +10 points."+(also.length?" "+also.map(who).join(" and ")+" also ran out in that trick, but "+(o?NAMES[o]:"you")+" played earlier.":"");
+  $("endP").textContent=$("endP").textContent.replace("You emptied their","You emptied your");
+  $("endRows").innerHTML=NAMES.map((n,i)=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.min(100,S.scores[i]/WIN*100)}%;background:${PC[i]}"></i></div><b>${S.scores[i]}</b></div>`).join("");
+  $("endB").textContent=m?"Play a new match":"Deal the next hand";
+  if(!$("dEnd").open) $("dEnd").showModal();
+}
+$("endB").addEventListener("click",()=>{$("dEnd").close();S.phase==="match"?newMatch():nextHand()});
+$("dEnd").addEventListener("cancel",e=>e.preventDefault());
+
+/* ---------- AI ---------- */
+function outOf(p,s){
+  const mine=new Set(S.hands[p]),gone=new Set(S.gone),tb=new Set(S.trick.map(x=>x.c)),r=[];
+  for(let i=0;i<13;i++){const c=s*13+i;if(!mine.has(c)&&!gone.has(c)&&!tb.has(c))r.push(c)}return r;
+}
+function aiPick(p){
+  const L=legal(p);
+  if(L.length===1) return L[0];
+  if(CFG.diff==="e") return L[Math.floor(Math.random()*L.length)];
+  const h=S.hands[p],opp=[0,1,2,3].filter(q=>q!==p);
+  if(!S.trick.length){
+    let best=null,bs=-1e9;
+    for(let s=0;s<4;s++){
+      const mine=h.filter(c=>su(c)===s).sort((a,b)=>a-b);if(!mine.length)continue;
+      const lo=mine[0],out=outOf(p,s),hi=out.filter(c=>c>lo).length,v=opp.filter(q=>S.voids[q][s]).length;
+      let sc;
+      if(!out.length) sc=-10;
+      else if(v) sc=hi>=2?4:hi===1?1.5:-8;
+      else sc=Math.min(out.length,8)/4-(out.length<=3?1.5:0)+(hi?0.5:-1);
+      if(mine.length===1) sc+=0.5;
+      sc+=Math.random()*0.2;
+      if(sc>bs){bs=sc;best=lo}
+    }
+    return best;
+  }
+  const Ls=led();
+  if(su(L[0])!==Ls){
+    const cnt=s=>h.filter(c=>su(c)===s).length,val=c=>rk(c)+(cnt(su(c))===1?4:0);
+    return L.slice().sort((a,b)=>val(b)-val(a))[0];
+  }
+  const M=L.slice().sort((a,b)=>a-b),top=topOf(S.trick,Ls).c;
+  const under=M.filter(c=>c<top),broken=S.trick.some(x=>su(x.c)!==Ls);
+  const later=[];for(let i=S.trick.length+1;i<4;i++)later.push((S.leader+i)%4);
+  if(broken) return under.length?under[under.length-1]:M[M.length-1];
+  if(!later.length) return M[M.length-1];
+  const n=outOf(p,Ls).length;
+  const risk=later.some(q=>S.voids[q][Ls])?1:n<=later.length?0.7:n<=4?0.35:n<=6?0.2:0.08;
+  if(risk>=0.3) return under.length?under[under.length-1]:M[0];
+  return M[M.length-1];
+}
+
+/* ---------- animation ---------- */
+const mid=r=>({x:r.left+r.width/2,y:r.top+r.height/2,w:r.width});
+function seatRect(p){return p===0?$("hand").getBoundingClientRect():document.querySelector(`#seat${p} .av`).getBoundingClientRect()}
+function fly(el,from,ms,op=1){
+  if(RM()) return;
+  const t=mid(el.getBoundingClientRect()),f=mid(from),s=Math.max(.3,Math.min(1.4,f.w/t.w));
+  el.animate([{transform:`translate(${f.x-t.x}px,${f.y-t.y}px) scale(${s}) rotate(-8deg)`,opacity:op},{transform:"none",opacity:1}],{duration:ms,easing:"cubic-bezier(.2,.85,.25,1)",fill:"backwards"});
+}
+function flyTo(el,to,ms,delay){
+  const t=mid(to),f=mid(el.getBoundingClientRect());
+  return el.animate([{transform:"none",opacity:1},{transform:`translate(${t.x-f.x}px,${t.y-f.y}px) scale(.35) rotate(10deg)`,opacity:0}],{duration:ms,delay,easing:"cubic-bezier(.5,0,.75,.2)",fill:"forwards"}).finished;
+}
+function handRects(){const m={};document.querySelectorAll("#hand .card").forEach(e=>m[e.dataset.c]=e.getBoundingClientRect());return m}
+function flipHand(before){
+  if(RM()) return;
+  document.querySelectorAll("#hand .card").forEach(e=>{
+    const o=before[e.dataset.c];if(!o)return;
+    const n=e.getBoundingClientRect(),dx=o.left-n.left;
+    if(Math.abs(dx)>1) e.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],{duration:380,easing:"cubic-bezier(.2,.8,.2,1)"});
+  });
+}
+function flyIntoHand(cards){
+  if(RM()) return;
+  const from=$("slots").getBoundingClientRect(),set=new Set(cards);
+  document.querySelectorAll("#hand .card").forEach(e=>{if(set.has(+e.dataset.c)) fly(e,{left:from.left+from.width/2-30,top:from.top+from.height/2-40,width:60,height:80},T().fly+150)});
+}
+function dealIn(){
+  if(RM()) return;
+  const p=$("pile").getBoundingClientRect();
+  document.querySelectorAll("#hand .card").forEach((e,i)=>{
+    const n=mid(e.getBoundingClientRect()),f=mid(p);
+    e.animate([{transform:`translate(${f.x-n.x}px,${f.y-n.y}px) scale(.3) rotate(-20deg)`,opacity:0},{transform:"none",opacity:1}],{duration:520,delay:i*45,easing:"cubic-bezier(.2,.85,.25,1)",fill:"backwards"});
+  });
+}
+
+/* ---------- drawing ---------- */
+function cardHTML(c,cls="",tag="div",attr=""){
+  const s=su(c);
+  return `<${tag} class="card c${s} ${cls}" ${attr} aria-label="${RN[rk(c)]} of ${SN[s]}"><span class="ix">${RN[rk(c)]}<i>${SY[s]}</i></span><span class="pip">${SY[s]}</span></${tag}>`;
+}
+function sortHand(h){return h.slice().sort((a,b)=>su(a)-su(b)||rk(a)-rk(b))}
+function turnHTML(){
+  if(S.phase==="show"){
+    const r=S.res,top=topOf(S.trick,r.L);
+    const t=r.broken
+      ?`<b>${r.br.map(who).join(" and ")} couldn't follow ${SN[r.L]}.</b>&nbsp;${r.w?NAMES[r.w]+"'s "+nm(top.c)+" is highest, so "+NAMES[r.w]+" picks up 4 cards.":"Your "+nm(top.c)+" is highest, so you pick up 4 cards."}`
+      :`<b>Clean trick.</b>&nbsp;Everyone followed ${SN[r.L]}: discarded. ${r.w?NAMES[r.w]+" leads next.":"You lead next."}`;
+    return `<div class="tb res ${r.broken?"brk":""}"><span class="av" style="background:${PC[r.w]}">${NAMES[r.w][0]}</span><span>${t}</span></div>`;
+  }
+  if(S.phase!=="play") return "";
+  const p=S.turn;
+  if(p===0){
+    let t;
+    if(!S.trick.length) t=S.first?"<b>Your lead.</b> Play the A♠ to start.":"<b>Your lead.</b> Play any card.";
+    else{const L=led(),has=S.hands[0].some(c=>su(c)===L);t=has?`<b>Your turn.</b> Follow ${SN[L]}: play any ${SN[L].slice(0,-1)}.`:`<b>Your turn.</b> No ${SN[L]}: play any card to break.`}
+    return `<div class="tb me"><span class="av">Y</span><span>${t}</span></div>`;
+  }
+  const what=S.trick.length?`following ${SN[led()]}`:(S.first?"leading the A♠":"choosing a lead");
+  return `<div class="tb"><span class="av" style="background:${PC[p]}">${NAMES[p][0]}</span><span><b style="color:${PC[p]}">${NAMES[p]}</b> is ${what}</span><span class="dots" style="color:${PC[p]}"><i></i><i></i><i></i></span></div>`;
+}
+function render(){
+  $("scores").innerHTML=NAMES.map((n,i)=>`<div class="sc"><div class="h"><span>${n}</span><b>${S.scores[i]}<small> / ${WIN}</small></b></div><div class="bar"><i style="width:${Math.min(100,S.scores[i]/WIN*100)}%;background:${PC[i]}"></i></div></div>`).join("");
+  $("turn").innerHTML=turnHTML();
+  for(let p=1;p<4;p++){
+    const n=S.hands[p].length,on=S.phase==="play"&&S.turn===p,el=$("seat"+p);
+    el.classList.toggle("on",on);el.style.setProperty("--pc",PC[p]);
+    el.innerHTML=`<div class="av" style="background:${PC[p]}">${NAMES[p][0]}</div><div class="nm">${NAMES[p]}</div><div class="cnt">${n} card${n===1?"":"s"}</div><div class="fan">${'<div class="bk"></div>'.repeat(Math.min(n,13))}</div><div class="voids">${S.voids[p].map((x,s)=>x?`<span class="vd">no <span class="c${s}">${SY[s]}</span></span>`:"").join("")}</div>`;
+  }
+  const myTurn=S.phase==="play"&&S.turn===0,L=new Set(myTurn?legal(0):[]),Ld=led();
+  $("meArea").classList.toggle("on",myTurn);
+  $("meH").innerHTML=`<span class="av" style="background:var(--p0)">Y</span><b>Your hand</b><span class="cnt">${S.hands[0].length} cards</span>`;
+  $("hand").innerHTML=sortHand(S.hands[0]).map(c=>cardHTML(c,myTurn?(L.has(c)?"ok":"no"):"","button",`data-c="${c}" ${myTurn&&L.has(c)?"":'tabindex="-1"'}`)).join("");
+  fit();
+  const top=S.trick.length?topOf(S.trick,Ld):null;
+  $("slots").innerHTML=S.trick.map((x,i)=>{
+    const off=su(x.c)!==Ld,w=S.phase==="show"&&x===top;
+    return `<div class="slot ${SEAT[x.p]}">${cardHTML(x.c,(off?"off ":"")+(w?"win":""),"div",w?`style="--wc:${PC[x.p]}"`:"")}<span class="tag ${off?"x":""}" style="background:${PC[x.p]}">${who(x.p)}${i===0?" · led":off?" · broke":""}</span></div>`;
+  }).join("")+(S.trick.length?"":`<div class="hint">${S.phase==="play"?(S.first?"The A♠ starts the hand":who(S.turn)+(S.turn?" leads":" lead")+" the next trick"):""}</div>`);
+  $("pileN").textContent=S.gone.length+" discarded";
+  $("log").innerHTML=S.log.slice(0,14).map(l=>`<li>${l.cs.map(x=>`<span class="pl"><span class="d" style="background:${PC[x.p]}"></span><span class="k c${su(x.c)}">${nm(x.c)}</span></span>`).join("")}<span class="rs ${l.broken?"brk":""}">${l.broken?who(l.w)+(l.w?" picks":" pick")+" up":"Clean"}</span></li>`).join("")||`<li class="small" style="border:0">Tricks will appear here.</li>`;
+  const on=CFG.trk;$("trk").style.display=on?"":"none";$("trkKey").style.display=on?"":"none";$("trkOff").style.display=on?"none":"";
+  if(on){
+    const g=new Set(S.gone),me=new Set(S.hands[0]),kn={};S.known.forEach((a,p)=>{if(p)a.forEach(c=>kn[c]=p)});
+    $("trk").innerHTML=[0,1,2,3].map(s=>`<div class="ln"><span class="c${s}" style="font-size:18px">${SY[s]}</span>${[...Array(13).keys()].reverse().map(r=>{const c=s*13+r;return `<span class="k ${g.has(c)?"g":""} ${me.has(c)?"m":""} ${kn[c]?"kn":""}" ${kn[c]?`style="background:${PC[kn[c]]}" title="Held by ${NAMES[kn[c]]}"`:""}>${RN[r+2]}</span>`}).join("")}</div>`).join("");
+  }
+  if(S.deal){S.deal=false;requestAnimationFrame(dealIn)}
+}
+function fit(){
+  const h=$("hand"),n=S.hands[0].length,c=h.querySelector(".card");if(!c)return;
+  const cw=c.offsetWidth,W=h.clientWidth-12;
+  h.style.setProperty("--ov",(n>1?Math.min(8,(W-cw*n)/(n-1)):0)+"px");
+}
+$("hand").addEventListener("click",e=>{
+  const b=e.target.closest(".card");if(!b||S.phase!=="play"||S.turn!==0)return;
+  const c=+b.dataset.c;if(legal(0).includes(c))play(0,c,b.getBoundingClientRect());
+});
+const ro=new ResizeObserver(()=>S&&fit());ro.observe($("hand"));
+
+/* ---------- menus ---------- */
+function applyCfg(){
+  document.documentElement.toggleAttribute("data-mode",CFG.theme!=="auto");
+  if(CFG.theme!=="auto") document.documentElement.dataset.mode=CFG.theme;
+  document.querySelectorAll(".seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(CFG[g.dataset.k]===b.dataset.v))));
+  $("trkOn").checked=CFG.trk;store.set("tosso.cfg",CFG);
+}
+document.querySelectorAll(".seg").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;CFG[g.dataset.k]=b.dataset.v;applyCfg()}));
+$("trkOn").addEventListener("change",e=>{CFG.trk=e.target.checked;applyCfg();render()});
+$("bSet").addEventListener("click",()=>$("dSet").showModal());
+$("bRules").addEventListener("click",()=>$("dRules").showModal());
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+document.querySelectorAll("#dSet,#dRules").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
+$("dRules").querySelectorAll(".toc a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.querySelector(a.getAttribute("href")).scrollIntoView({behavior:RM()?"auto":"smooth"})}));
+$("newm").addEventListener("click",()=>{$("dSet").close();newMatch()});
+
+/* ---------- start ---------- */
+function start(data){
+  applyCfg();
+  if(data&&data.hands){
+    S=data;render();
+    if(S.phase==="show") later(sweep,800);
+    else if(S.phase==="hand"||S.phase==="match") showEnd();
+    else go(400);
+  } else newMatch();
+}
+if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},set(o){gen++;clearTimeout(timer);S=o;render()},pause(v){PAUSE=v},end:showEnd,cfg:CFG,apply:applyCfg};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
