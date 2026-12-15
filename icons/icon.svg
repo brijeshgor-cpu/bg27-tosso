@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8576F5"/><stop offset="1" stop-color="#5443DB"/></linearGradient>
+  <radialGradient id="gl" cx=".3" cy=".2" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#1b1060" flood-opacity=".35"/></filter>
+  <path id="sp" d="M50 4C62 22 96 40 96 62C96 76 86 86 72 86C64 86 57 82 53 76C54 86 58 94 66 98H34C42 94 46 86 47 76C43 82 36 86 28 86C14 86 4 76 4 62C4 40 38 22 50 4Z"/>
+  <path id="ht" d="M50 94C20 72 2 54 2 33C2 17 14 5 29 5C39 5 46 11 50 19C54 11 61 5 71 5C86 5 98 17 98 33C98 54 80 72 50 94Z"/>
+  <path id="dm" d="M50 2L90 50L50 98L10 50Z"/>
+  <g id="card"><rect x="-150" y="-215" width="300" height="430" rx="38" fill="#fff"/></g>
+ </defs>
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <rect width="1024" height="1024" fill="url(#gl)"/>
+ <g filter="url(#sh)">
+  <g transform="translate(512 930) rotate(-20) translate(0 -420)"><use href="#card"/><use href="#sp" fill="#1E2230" transform="translate(-122 -185) scale(.85)"/></g>
+  <g transform="translate(512 930) rotate(20) translate(0 -420)"><use href="#card"/><use href="#dm" fill="#F76707" transform="translate(37 -185) scale(.85)"/></g>
+  <g transform="translate(512 930) translate(0 -440)"><use href="#card"/><use href="#ht" fill="#E03131" transform="translate(-80 -86) scale(1.6)"/></g>
+ </g>
+</svg>
