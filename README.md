@@ -8,7 +8,7 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
 - Follow the led suit with any card of that suit. If you can't, play any card: that **breaks** the trick, and it stops
   at once (later players don't play).
 - **Clean trick** (all four followed): the cards are discarded. **Broken trick**: the highest card of the led suit so far
-  picks up every card on the table. Either way, the highest card of the led suit leads next.
+  picks up every card on the table, and the player who broke it leads next. After a clean trick the highest card leads.
 - After each trick, the first player in that trick's play order with an empty hand wins the hand (no ties): +10.
 - First to 30 points wins the match.
 

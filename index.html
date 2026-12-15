@@ -249,8 +249,8 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
    <p>The first card of a trick sets the <b>led suit</b>. If you have that suit, you must play a card of it, any one you like. Only those cards are raised in your hand.</p>
    <figure><img src="help/follow.jpg" alt="Your hand with only the hearts raised, because hearts were led" loading="lazy"><figcaption>Hearts were led, so only your hearts can be played.</figcaption></figure></section>
   <section class="step" id="g-break"><h3><i style="background:var(--p1)">4</i>Breaking a trick</h3>
-   <p>If you have none of the led suit, play any card. That <b>breaks</b> the trick and it <b>stops at once</b>: anyone after the breaker doesn't play. The player with the highest card of the led suit so far <b>picks up every card on the table</b> (two, three or four) into their hand and leads next.</p>
-   <figure><img src="help/break.jpg" alt="A broken trick: one player played a different suit, and the highest card of the led suit is outlined" loading="lazy"><figcaption>Juno had no clubs and played a diamond, so the trick stopped before you played. Otto's K♣ is highest, so Otto picks up all three cards.</figcaption></figure></section>
+   <p>If you have none of the led suit, play any card. That <b>breaks</b> the trick and it <b>stops at once</b>: anyone after the breaker doesn't play. The player with the highest card of the led suit so far <b>picks up every card on the table</b> (two, three or four) into their hand. <b>The player who broke the trick leads the next one.</b></p>
+   <figure><img src="help/break.jpg" alt="A broken trick: one player played a different suit, and the highest card of the led suit is outlined" loading="lazy"><figcaption>Juno had no clubs and played a diamond, so the trick stopped before you played. Otto's K♣ is highest, so Otto picks up all three cards, and Juno leads next.</figcaption></figure></section>
   <section class="step" id="g-clean"><h3><i style="background:var(--p3)">5</i>Clean tricks</h3>
    <p>If everyone follows suit, all four cards are <b>discarded</b> for good. The highest card leads the next trick.</p>
    <figure><img src="help/clean.jpg" alt="A clean trick where all four players followed suit" loading="lazy"><figcaption>All four followed spades, so the cards go to the discard pile.</figcaption></figure></section>
@@ -338,7 +338,8 @@ function apply(){
   if(r.broken){S.hands[r.w].push(...cards);S.known[r.w].push(...cards);cards.forEach(c=>S.voids[r.w][su(c)]=0)}
   else S.gone.push(...cards);
   S.log.unshift({cs,w:r.w,broken:r.broken});
-  S.trick=[];S.leader=S.turn=r.w;S.first=false;S.res=null;
+  // a broken trick is led next by the player who broke it; a clean one by the highest card
+  S.trick=[];S.leader=S.turn=r.broken?r.br[0]:r.w;S.first=false;S.res=null;
   const outs=cs.map(x=>x.p).filter(p=>S.hands[p].length===0);
   if(outs.length){
     const o=outs[0];S.scores[o]+=10;S.phase=S.scores[o]>=WIN?"match":"hand";S.end={o,also:outs.slice(1)};
@@ -452,7 +453,7 @@ function turnHTML(){
   if(S.phase==="show"){
     const r=S.res,top=topOf(S.trick,r.L);
     const t=r.broken
-      ?`<b>${who(r.br[0])} couldn't follow ${SN[r.L]}: trick over.</b> ${r.w?NAMES[r.w]+"'s "+nm(top.c)+" is highest, so "+NAMES[r.w]+" picks up "+S.trick.length+" cards.":"Your "+nm(top.c)+" is highest, so you pick up "+S.trick.length+" cards."}`
+      ?`<b>${who(r.br[0])} couldn't follow ${SN[r.L]}: trick over.</b> ${r.w?NAMES[r.w]+"'s "+nm(top.c)+" is highest, so "+NAMES[r.w]+" picks up "+S.trick.length+" cards.":"Your "+nm(top.c)+" is highest, so you pick up "+S.trick.length+" cards."} ${r.br[0]?NAMES[r.br[0]]+" leads next.":"You lead next."}`
       :`<b>Clean trick.</b> Everyone followed ${SN[r.L]}: discarded. ${r.w?NAMES[r.w]+" leads next.":"You lead next."}`;
     return `<div class="tb res ${r.broken?"brk":""}"><span class="av" style="background:${PC[r.w]}">${NAMES[r.w][0]}</span><span>${t}</span></div>`;
   }
