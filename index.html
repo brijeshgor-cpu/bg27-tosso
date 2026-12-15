@@ -691,6 +691,8 @@ if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},viewFor,a
     }
     if(r>=0)wins[r]++}
   return {wins,ms:Math.round(performance.now()-t0),avgDecisionMs:dec?+(dt/dec).toFixed(1):0}},set(o){stop();S=o;hideMenu();render();layout()},end:showEnd,menu:showMenu};
+/* offline play: register the service worker where the browser allows it (the hosted site, not sandboxed previews) */
+try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")&&!window.claude) navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

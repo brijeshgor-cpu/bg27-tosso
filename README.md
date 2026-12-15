@@ -21,6 +21,11 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
   card tracker; new match. Settings are remembered in the browser.
 - Rules guide (book icon) with screenshots in `help/`.
 
+## Offline
+`sw.js` (a service worker) caches the game, icons, guide images and fonts on the first visit to the hosted site, so
+it then plays with no connection, including from the Home Screen. When online, the page is always fetched fresh, so
+updates arrive on the next open. To change what's cached, edit `CORE` and bump `CACHE` in `sw.js`.
+
 ## Fair play
 - Every hand is a fresh Fisher-Yates shuffle of all 52 cards, using the browser's cryptographic random generator
   (`crypto.getRandomValues`, no modulo bias). Nothing is scripted: in a 40,000-deal check each player held the A♠
