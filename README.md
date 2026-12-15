@@ -22,9 +22,16 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
 - Rules guide (book icon) with screenshots in `help/`.
 
 ## Opponents
-"Sharp" opponents remember which suits each player is out of and which cards are gone. They lead suits that will break
-when someone else holds a higher card, play under the top card when a trick might break, and dump high cards (or
-their last card of a suit) when they can't follow. "Casual" opponents play a random legal card.
+Three levels (Settings → Opponents):
+- **Sharp** (default) plans ahead. Before each move it deals the cards it can't see many times, using only what it
+  could know (its own hand, cards played, cards picked up in view, who is out of which suit), plays each option to the
+  end of the hand, and picks the one that wins most often. That values every effect of a move, including taking the
+  lead by breaking a trick. In a 400-hand test, one Sharp player won 45% of hands against three Clever players
+  (an even share is 25%), deciding in about 20 ms a move.
+- **Clever** uses rules of thumb: it remembers who is out of which suit, leads suits that will break on someone else,
+  plays under the top card when a trick might break, and dumps high cards when it can't follow while keeping a low
+  card to lead with.
+- **Casual** plays a random legal card.
 
 ## Tools (need Node and Playwright)
 - `node tools/screens.cjs` rebuilds the guide screenshots from staged game states (`index.html?test`).

@@ -230,7 +230,7 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
  <div class="db">
   <div class="field"><span>Appearance</span><div class="seg" data-k="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
   <div class="field"><span>Opponent speed</span><div class="seg" data-k="speed"><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div></div>
-  <div class="field"><span>Opponents</span><div class="seg" data-k="diff"><button data-v="n">Sharp</button><button data-v="e">Casual</button></div></div>
+  <div class="field"><span>Opponents</span><div class="seg" data-k="diff"><button data-v="e">Casual</button><button data-v="c">Clever</button><button data-v="n">Sharp</button></div><p class="small" style="margin:8px 0 0">Sharp opponents plan ahead: they try each card against many possible deals and play the one that wins most often. They only use what they could see.</p></div>
   <div class="field"><label class="sw"><span><b>Card tracker</b><br><span class="small" style="margin:0">Shows which cards are gone</span></span><input type="checkbox" id="trkOn"></label></div>
  </div>
 </dialog>
@@ -364,23 +364,33 @@ const scoreRows=()=>NAMES.map((n,i)=>`<div class="row"><span>${n}</span><div cla
 $("endB").addEventListener("click",()=>{$("dEnd").close();S.phase==="match"?newMatch():nextHand()});
 $("dEnd").addEventListener("cancel",e=>e.preventDefault());
 
-/* ---------- AI ---------- */
-function outOf(p,s){
-  const mine=new Set(S.hands[p]),gone=new Set(S.gone),tb=new Set(S.trick.map(x=>x.c)),r=[];
+/* ---------- AI ----------
+   Casual: a random legal card. Clever: rules of thumb (aiHeur). Sharp: plans ahead (planPick):
+   it deals the hidden cards many times, using only what it could know (its own hand, cards played,
+   cards picked up in view, who is out of which suit), plays each option to the end of the hand with
+   the rules of thumb, and picks the option that wins the hand most often. That values every effect
+   of a move, including taking the lead by breaking a trick. */
+const ledS=st=>st.trick.length?su(st.trick[0].c):-1;
+function legalS(st,p){
+  const h=st.hands[p];
+  if(!st.trick.length) return st.first?[AS]:h.slice();
+  const f=h.filter(c=>su(c)===ledS(st));
+  return f.length?f:h.slice();
+}
+function outOfS(st,p,s){
+  const mine=new Set(st.hands[p]),gone=new Set(st.gone),tb=new Set(st.trick.map(x=>x.c)),r=[];
   for(let i=0;i<13;i++){const c=s*13+i;if(!mine.has(c)&&!gone.has(c)&&!tb.has(c))r.push(c)}return r;
 }
-function aiPick(p){
-  const L=legal(p);
+function aiHeur(st,p){
+  const L=legalS(st,p);
   if(L.length===1) return L[0];
-  if(CFG.diff==="e") return L[Math.floor(Math.random()*L.length)];
-  const h=S.hands[p];
-  if(!S.trick.length){
+  const h=st.hands[p];
+  if(!st.trick.length){
     let best=null,bs=-1e9;
     for(let s=0;s<4;s++){
       const mine=h.filter(c=>su(c)===s).sort((a,b)=>a-b);if(!mine.length)continue;
-      const lo=mine[0],out=outOf(p,s),hi=out.filter(c=>c>lo).length;
-      // the trick stops at the first player known to be out of this suit; only the players before them follow
-      let k=0;for(let i=1;i<4;i++)if(S.voids[(p+i)%4][s]){k=i;break}
+      const lo=mine[0],out=outOfS(st,p,s),hi=out.filter(c=>c>lo).length;
+      let k=0;for(let i=1;i<4;i++)if(st.voids[(p+i)%4][s]){k=i;break}
       let sc;
       if(!out.length||k===1) sc=-10;
       else if(k===2) sc=hi>=3?2:hi>=1?0:-8;
@@ -392,22 +402,92 @@ function aiPick(p){
     }
     return best;
   }
-  const Ls=led();
-  if(su(L[0])!==Ls){
-    const cnt=s=>h.filter(c=>su(c)===s).length,val=c=>rk(c)+(cnt(su(c))===1?4:0);
+  const Ls=ledS(st);
+  if(su(L[0])!==Ls){ // breaking: dump a dangerous card, but keep a low card to lead with next
+    const cnt=s=>h.filter(c=>su(c)===s).length,low=Math.min(...h.map(rk));
+    const val=c=>rk(c)+(cnt(su(c))===1?4:0)-(rk(c)===low&&h.filter(x=>rk(x)===low).length===1?6:0);
     return L.slice().sort((a,b)=>val(b)-val(a))[0];
   }
-  const M=L.slice().sort((a,b)=>a-b),top=topOf(S.trick,Ls).c;
-  const under=M.filter(c=>c<top),broken=S.trick.some(x=>su(x.c)!==Ls);
-  const after=[];for(let i=S.trick.length+1;i<4;i++)after.push((S.leader+i)%4);
-  if(broken) return under.length?under[under.length-1]:M[M.length-1];
+  const M=L.slice().sort((a,b)=>a-b),top=topOf(st.trick,Ls).c,under=M.filter(c=>c<top);
+  const after=[];for(let i=st.trick.length+1;i<4;i++)after.push((st.leader+i)%4);
   if(!after.length) return M[M.length-1];
-  const n=outOf(p,Ls).length;
-  const risk=after.some(q=>S.voids[q][Ls])?1:n<=after.length?0.7:n<=4?0.35:n<=6?0.2:0.08;
+  const n=outOfS(st,p,Ls).length;
+  const risk=after.some(q=>st.voids[q][Ls])?1:n<=after.length?0.7:n<=4?0.35:n<=6?0.2:0.08;
   if(risk>=0.3) return under.length?under[under.length-1]:M[0];
   return M[M.length-1];
 }
-
+/* fast simulation of the rules, used by the planner */
+function simResolve(st){
+  const cs=st.trick,L=su(cs[0].c),br=cs.find(x=>su(x.c)!==L),w=topOf(cs,L).p;
+  if(br){for(const x of cs){st.hands[w].push(x.c);st.voids[w][su(x.c)]=0}}
+  else for(const x of cs) st.gone.push(x.c);
+  st.leader=st.turn=br?br.p:w;st.first=false;st.trick=[];
+  for(const x of cs) if(!st.hands[x.p].length) return x.p;
+  return -1;
+}
+function simPlay(st,p,c){
+  const h=st.hands[p];h.splice(h.indexOf(c),1);
+  const off=st.trick.length&&su(c)!==su(st.trick[0].c);
+  if(off) st.voids[p][su(st.trick[0].c)]=1;
+  st.trick.push({p,c});
+  if(off||st.trick.length===4) return simResolve(st);
+  st.turn=(p+1)%4;return -1;
+}
+function rollout(st){
+  for(let n=0;n<600;n++){
+    const p=st.turn,L=legalS(st,p);
+    const c=Math.random()<0.1?L[Math.floor(Math.random()*L.length)]:aiHeur(st,p);
+    const r=simPlay(st,p,c);if(r>=0) return r;
+  }
+  return -1;
+}
+const cloneSt=st=>({hands:st.hands.map(h=>h.slice()),gone:st.gone.slice(),trick:st.trick.map(x=>({p:x.p,c:x.c})),leader:st.leader,turn:st.turn,first:st.first,voids:st.voids.map(v=>v.slice())});
+function sampleWorld(st,p){ // deal the cards p can't see, respecting known pick-ups and known voids
+  const seen=new Set([...st.hands[p],...st.gone,...st.trick.map(x=>x.c)]);
+  const kn=[0,1,2,3].map(q=>q===p?[]:(st.known[q]||[]).filter(c=>st.hands[q].includes(c)));
+  kn.forEach(a=>a.forEach(c=>seen.add(c)));
+  const pool=[];for(let c=0;c<52;c++) if(!seen.has(c)) pool.push(c);
+  const need=[0,1,2,3].map(q=>q===p?0:st.hands[q].length-kn[q].length);
+  for(let tries=0;tries<40;tries++){
+    const left=need.slice(),hands=kn.map(a=>a.slice()),useV=tries<30;
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    let ok=true;
+    for(const c of pool){
+      const qs=[0,1,2,3].filter(q=>left[q]>0&&!(useV&&st.voids[q][su(c)]));
+      if(!qs.length){ok=false;break}
+      let r=Math.random()*qs.reduce((a,q)=>a+left[q],0),q=qs[0];
+      for(const x of qs){r-=left[x];if(r<=0){q=x;break}}
+      hands[q].push(c);left[q]--;
+    }
+    if(ok){const w=cloneSt(st);hands[p]=st.hands[p].slice();w.hands=hands;return w}
+  }
+  return null;
+}
+function planPick(st,p){
+  const L=legalS(st,p);
+  if(L.length===1) return L[0];
+  const base=aiHeur(st,p),K=Math.max(24,Math.min(70,Math.floor(900/L.length)));
+  const worlds=[];for(let i=0;i<K;i++){const w=sampleWorld(st,p);if(w)worlds.push(w)}
+  if(!worlds.length) return base;
+  let best=base,bs=-1e9;
+  for(const c of L){
+    let v=0;
+    for(const w of worlds){
+      const t=cloneSt(w);let r=simPlay(t,p,c);if(r<0) r=rollout(t);
+      v+=(r===p?1:0)-0.01*t.hands[p].length;
+    }
+    v=v/worlds.length+(c===base?0.01:0);
+    if(v>bs){bs=v;best=c}
+  }
+  return best;
+}
+function aiPick(p){
+  const L=legal(p);
+  if(L.length===1) return L[0];
+  if(CFG.diff==="e") return L[Math.floor(Math.random()*L.length)];
+  if(CFG.diff==="c") return aiHeur(S,p);
+  return planPick(S,p);
+}
 /* ---------- animation ---------- */
 const mid=r=>({x:r.left+r.width/2,y:r.top+r.height/2,w:r.width});
 function seatRect(p){return p===0?$("hand").getBoundingClientRect():document.querySelector(`#seat${p} .av`).getBoundingClientRect()}
@@ -570,7 +650,17 @@ function start(data){
   else showMenu();
   layout();
 }
-if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},go:()=>go(0),set(o){stop();S=o;hideMenu();render();layout()},end:showEnd,menu:showMenu};
+if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},go:()=>go(0),bench(n,pol){ // seat 0 uses pol ('plan'|'heur'), others use rules of thumb; returns hand wins per seat
+  const wins=[0,0,0,0];let t0=performance.now(),dec=0,dt=0;
+  for(let g=0;g<n;g++){const f=freshHand([0,0,0,0],1);f.known=[[],[],[],[]];let st=f,r=-1;
+    for(let k=0;k<800&&r<0;k++){const p=st.turn;let c;
+      if(p===0&&pol==='plan'){const a=performance.now();c=planPick(st,0);dt+=performance.now()-a;dec++}else c=aiHeur(st,p);
+      const tr=st.trick.slice();r=simPlay(st,p,c);
+      if(!st.trick.length&&tr.length+1>=2){const cs=[...tr,{p,c}],L=su(cs[0].c);if(cs.some(x=>su(x.c)!==L)){const w=topOf(cs,L).p;st.known[w].push(...cs.map(x=>x.c))}}
+      st.known.forEach((a,q)=>{st.known[q]=a.filter(x=>st.hands[q].includes(x))});
+    }
+    if(r>=0)wins[r]++}
+  return {wins,ms:Math.round(performance.now()-t0),avgDecisionMs:dec?+(dt/dec).toFixed(1):0}},set(o){stop();S=o;hideMenu();render();layout()},end:showEnd,menu:showMenu};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
