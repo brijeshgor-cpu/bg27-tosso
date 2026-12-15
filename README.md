@@ -5,9 +5,10 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
 
 ## Rules
 - Standard 52-card deck, 13 cards each, aces high. Whoever holds the A♠ leads it to start each hand.
-- Follow the led suit with any card of that suit. If you can't, play any card: that **breaks** the trick.
-- **Clean trick** (everyone followed): the four cards are discarded. **Broken trick**: the highest card of the led
-  suit picks up all four. Either way, the highest card of the led suit leads next.
+- Follow the led suit with any card of that suit. If you can't, play any card: that **breaks** the trick, and it stops
+  at once (later players don't play).
+- **Clean trick** (all four followed): the cards are discarded. **Broken trick**: the highest card of the led suit so far
+  picks up every card on the table. Either way, the highest card of the led suit leads next.
 - After each trick, the first player in that trick's play order with an empty hand wins the hand (no ties): +10.
 - First to 30 points wins the match.
 

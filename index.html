@@ -244,13 +244,13 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
    <ul><li>Standard 52-card deck, four players: you and three computer opponents (Mira, Otto and Juno).</li><li>Everyone gets 13 cards. Aces are high.</li><li>Whoever holds the A♠ leads it to the first trick of each hand.</li></ul></section>
   <section class="step" id="g-table"><h3><i style="background:var(--p1)">2</i>Reading the table</h3>
    <figure><img src="help/table.jpg" alt="The game table with three opponents, the trick in the middle and your hand at the bottom" loading="lazy"><figcaption>The bar at the top always says whose turn it is. The player who is playing has a glowing ring; when it's you, your hand is outlined and the cards you can play are raised.</figcaption></figure>
-   <ul><li>Each opponent shows their points, how many cards they hold, and the suits they're known to be out of.</li><li>Each played card carries a coloured tag with the player's name.</li><li>Play goes clockwise: you, Mira, Otto, Juno.</li><li>The pause button (two bars) stops the game. Your game is saved, so Continue on the main menu picks it up later.</li></ul></section>
+   <ul><li>Each opponent shows their points, how many cards they hold, and the suits they're known to be out of.</li><li>Each played card carries a coloured tag with the player's name.</li><li>Your points and card count are in the bottom corner of the table.</li><li>Play goes clockwise: you, Mira, Otto, Juno.</li><li>The pause button (two bars) stops the game. Your game is saved, so Continue on the main menu picks it up later.</li></ul></section>
   <section class="step" id="g-follow"><h3><i style="background:var(--p2)">3</i>Following suit</h3>
    <p>The first card of a trick sets the <b>led suit</b>. If you have that suit, you must play a card of it, any one you like. Only those cards are raised in your hand.</p>
    <figure><img src="help/follow.jpg" alt="Your hand with only the hearts raised, because hearts were led" loading="lazy"><figcaption>Hearts were led, so only your hearts can be played.</figcaption></figure></section>
   <section class="step" id="g-break"><h3><i style="background:var(--p1)">4</i>Breaking a trick</h3>
-   <p>If you have none of the led suit, play any card. That <b>breaks</b> the trick. When the trick ends, the player with the highest card of the led suit <b>picks up all four cards</b> into their hand and leads next.</p>
-   <figure><img src="help/break.jpg" alt="A broken trick: one player played a different suit, and the highest card of the led suit is outlined" loading="lazy"><figcaption>The card that broke the trick has a red outline; the highest card of the led suit is ringed in the colour of the player who picks up.</figcaption></figure></section>
+   <p>If you have none of the led suit, play any card. That <b>breaks</b> the trick and it <b>stops at once</b>: anyone after the breaker doesn't play. The player with the highest card of the led suit so far <b>picks up every card on the table</b> (two, three or four) into their hand and leads next.</p>
+   <figure><img src="help/break.jpg" alt="A broken trick: one player played a different suit, and the highest card of the led suit is outlined" loading="lazy"><figcaption>Juno had no clubs and played a diamond, so the trick stopped before you played. Otto's K♣ is highest, so Otto picks up all three cards.</figcaption></figure></section>
   <section class="step" id="g-clean"><h3><i style="background:var(--p3)">5</i>Clean tricks</h3>
    <p>If everyone follows suit, all four cards are <b>discarded</b> for good. The highest card leads the next trick.</p>
    <figure><img src="help/clean.jpg" alt="A clean trick where all four players followed suit" loading="lazy"><figcaption>All four followed spades, so the cards go to the discard pile.</figcaption></figure></section>
@@ -258,7 +258,7 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
    <p>Hands are checked at the end of each trick. If you play your last card but then have to pick up, you pick up. The first player to finish a trick with no cards wins the hand. If two players run out in the same trick, the one who played earlier in that trick wins, so there is never a tie.</p>
    <figure><img src="help/win.jpg" alt="The end-of-hand screen showing the winner and the scores" loading="lazy"><figcaption>The winner scores 10. Deal again until someone reaches 30.</figcaption></figure></section>
   <section class="step" id="g-tips"><h3><i style="background:var(--p2)">7</i>Tips</h3>
-   <ul><li><b>Never pick up.</b> One pick-up is four extra cards, which usually costs you the hand.</li><li><b>Watch who is out of a suit.</b> Leading that suit will break, so only do it when someone else holds a higher card than yours.</li><li><b>Play under the top card</b> when the trick might break, so someone else is highest.</li><li><b>When you can't follow, dump your dangerous cards:</b> high cards, or your last card of a suit so you're out of it too.</li><li><b>Remember the high cards.</b> Once the A and K of a suit are gone, your Q is the one that picks up.</li></ul></section>
+   <ul><li><b>Never pick up.</b> A pick-up adds up to four cards, which usually costs you the hand.</li><li><b>Breaking protects the players after you.</b> They keep their cards, and the trick goes to whoever is highest at that moment, so a break right after a high card hurts its owner most.</li><li><b>Watch who is out of a suit.</b> Leading that suit will break, so only do it when someone else holds a higher card than yours.</li><li><b>Play under the top card</b> when the trick might break, so someone else is highest.</li><li><b>When you can't follow, dump your dangerous cards:</b> high cards, or your last card of a suit so you're out of it too.</li><li><b>Remember the high cards.</b> Once the A and K of a suit are gone, your Q is the one that picks up.</li></ul></section>
  </div>
 </dialog>
 
@@ -313,7 +313,7 @@ function play(p,c,from){
   S.known[p]=S.known[p].filter(x=>x!==c);
   if(S.trick.length&&su(c)!==led()) S.voids[p][led()]=1;
   S.trick.push({p,c});S.deal=false;
-  if(S.trick.length===4){S.phase="show";S.res=result()}else S.turn=(p+1)%4;
+  if(S.trick.length===4||su(c)!==su(S.trick[0].c)){S.phase="show";S.res=result()}else S.turn=(p+1)%4;
   render();
   const el=document.querySelector(`#slots .slot.${SEAT[p]} .card`);
   if(el&&from) fly(el,from,T().fly,p?0.45:1);
@@ -372,15 +372,18 @@ function aiPick(p){
   const L=legal(p);
   if(L.length===1) return L[0];
   if(CFG.diff==="e") return L[Math.floor(Math.random()*L.length)];
-  const h=S.hands[p],opp=[0,1,2,3].filter(q=>q!==p);
+  const h=S.hands[p];
   if(!S.trick.length){
     let best=null,bs=-1e9;
     for(let s=0;s<4;s++){
       const mine=h.filter(c=>su(c)===s).sort((a,b)=>a-b);if(!mine.length)continue;
-      const lo=mine[0],out=outOf(p,s),hi=out.filter(c=>c>lo).length,v=opp.filter(q=>S.voids[q][s]).length;
+      const lo=mine[0],out=outOf(p,s),hi=out.filter(c=>c>lo).length;
+      // the trick stops at the first player known to be out of this suit; only the players before them follow
+      let k=0;for(let i=1;i<4;i++)if(S.voids[(p+i)%4][s]){k=i;break}
       let sc;
-      if(!out.length) sc=-10;
-      else if(v) sc=hi>=2?4:hi===1?1.5:-8;
+      if(!out.length||k===1) sc=-10;
+      else if(k===2) sc=hi>=3?2:hi>=1?0:-8;
+      else if(k===3) sc=hi>=2?4:hi===1?1.5:-8;
       else sc=Math.min(out.length,8)/4-(out.length<=3?1.5:0)+(hi?0.5:-1);
       if(mine.length===1) sc+=0.5;
       sc+=Math.random()*0.2;
@@ -449,7 +452,7 @@ function turnHTML(){
   if(S.phase==="show"){
     const r=S.res,top=topOf(S.trick,r.L);
     const t=r.broken
-      ?`<b>${r.br.map(who).join(" and ")} couldn't follow ${SN[r.L]}.</b> ${r.w?NAMES[r.w]+"'s "+nm(top.c)+" is highest, so "+NAMES[r.w]+" picks up 4 cards.":"Your "+nm(top.c)+" is highest, so you pick up 4 cards."}`
+      ?`<b>${who(r.br[0])} couldn't follow ${SN[r.L]}: trick over.</b> ${r.w?NAMES[r.w]+"'s "+nm(top.c)+" is highest, so "+NAMES[r.w]+" picks up "+S.trick.length+" cards.":"Your "+nm(top.c)+" is highest, so you pick up "+S.trick.length+" cards."}`
       :`<b>Clean trick.</b> Everyone followed ${SN[r.L]}: discarded. ${r.w?NAMES[r.w]+" leads next.":"You lead next."}`;
     return `<div class="tb res ${r.broken?"brk":""}"><span class="av" style="background:${PC[r.w]}">${NAMES[r.w][0]}</span><span>${t}</span></div>`;
   }
@@ -566,7 +569,7 @@ function start(data){
   else showMenu();
   layout();
 }
-if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},set(o){stop();S=o;hideMenu();render();layout()},end:showEnd,menu:showMenu};
+if(/[?&]test\b/.test(location.search)) window.TOSSO={get S(){return S},go:()=>go(0),set(o){stop();S=o;hideMenu();render();layout()},end:showEnd,menu:showMenu};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
