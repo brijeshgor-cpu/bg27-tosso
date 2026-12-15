@@ -12,7 +12,7 @@ const base=()=>({hands:[[C(4,1),C(11,1),C(13,1),C(3,0),C(7,0),C(10,2),C(5,3),C(1
  res:null,phase:"play",deal:false});
 (async()=>{
  const b=await chromium.launch();
- const shot=async(name,w,h,fn,clip)=>{
+ const shot=async(name,w,h,fn,clip)=>{if(clip.includes('meArea'))h=Math.min(h,800);
   const pg=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:1.5,colorScheme:'light'});
   await pg.goto(URL);await pg.waitForTimeout(400);
   await pg.evaluate(fn);await pg.waitForTimeout(500);

@@ -5,7 +5,7 @@ const {chromium}=require('playwright');const path=require('path');
   const pg=await b.newPage({viewport:{width:w,height:h},colorScheme:cs});
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
   await pg.addInitScript(()=>localStorage.setItem('tosso.cfg',JSON.stringify({speed:'fast',trk:true,theme:'auto',diff:'n'})));
-  await pg.goto('file://'+path.resolve(__dirname,'../index.html'));
+  await pg.goto('file://'+path.resolve(__dirname,'../index.html'));await pg.click('#mNew');
   let hands=0,shot=false;const t0=Date.now();
   while(Date.now()-t0<(process.argv[3]||400)*1000){
    if(await pg.isVisible('#dEnd[open]')){hands++;const t=await pg.textContent('#endT');if(/match/.test(t)){console.log(w,'END:',t,'| hands',hands,'|',Math.round((Date.now()-t0)/1000)+'s');break}await pg.click('#endB')}
