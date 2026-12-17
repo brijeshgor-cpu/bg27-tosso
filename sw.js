@@ -1,7 +1,7 @@
 /* Offline support for BG27 Tosso.
    The game page is fetched fresh when online (so updates arrive) and served from the cache when offline.
    Icons, guide images and fonts are served from the cache first. */
-const CACHE = "tosso-v1";
+const CACHE = "tosso-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon.svg", "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png",
   "./help/table.jpg", "./help/follow.jpg", "./help/break.jpg", "./help/clean.jpg", "./help/win.jpg"];

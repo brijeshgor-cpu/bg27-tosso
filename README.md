@@ -15,6 +15,9 @@ Everything is in one page, `index.html`, with no build step. Open it in a browse
 ## Features
 - Main menu with Continue (the game is saved after every move) and New game; a pause button stops the game at any point.
 - One-screen layout: cards are sized to the screen, so nothing needs scrolling. Wide screens show recent tricks and the card tracker beside the table; on phones they open from the list icon.
+- Phone and iPad layouts: on phones the played cards sit in one row in play order (led card first) and a full hand
+  splits into two rows so every rank and suit shows; a phone held sideways gets a single-row header and a low table;
+  an iPad held upright puts the opponents across the top and gives the trick bigger cards.
 - Clear turn indicator, coloured player tags on every card played, and the suits each opponent is known to be out of.
 - Smooth card animations: dealing, playing, sweeping a trick to the discard pile or to the player who picks up.
 - Settings (gear icon): light, dark or auto theme; opponent speed (slow, normal, fast); sharp or casual opponents;

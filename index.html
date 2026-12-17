@@ -85,6 +85,7 @@ h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
 /* cards */
 .card{--w:var(--cw);width:var(--w);height:calc(var(--w)*1.42);border-radius:calc(var(--w)*.12);background:#fff;position:relative;flex:none;border:0;padding:0;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 16px rgba(20,20,40,.13);font-family:Outfit,sans-serif;user-select:none;-webkit-user-select:none;transition:translate .18s ease,box-shadow .2s}
 .card .ix{position:absolute;left:8%;top:5%;display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:700;font-size:calc(var(--w)*.25)}
+.card .ix.t10{letter-spacing:-.1em;font-size:calc(var(--w)*.21);left:6%}.card .ix.t10 i{letter-spacing:0}
 .card .ix i{font-style:normal;font-size:calc(var(--w)*.21)}
 .card .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.56);padding-top:14%}
 .card .ix,.card .pip{pointer-events:none}
@@ -187,6 +188,42 @@ dialog[open]{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
 .last::before{content:"";width:9px;height:13px;border-radius:2px;background:#fff}
 @keyframes lc{50%{transform:scale(1.1)}}
 .seat.one .av{box-shadow:0 0 0 3px var(--surf),0 0 0 6px var(--p1)}
+/* phones: trick in a row (play order), two-row hand */
+#app.rowt #slots{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,var(--tw));grid-auto-flow:column;gap:8px;justify-content:center;align-content:center;align-items:start}
+#app.rowt .slot{position:static;translate:none}
+#app.rowt:not(.land) #slots{bottom:40px}
+#app.land .me-chip b,#app.land .me-chip .cnt{display:none}
+#app.rowt .tag{font-size:11px;padding:1px 7px;white-space:normal;text-align:center;line-height:1.25;max-width:calc(var(--tw) + 6px)}
+#hand.two{display:grid;justify-content:center}
+#hand.two .card{margin-left:0;justify-self:start;align-self:start}
+#hand.two .card.r2{margin-left:calc(var(--step)/2)}
+/* phone landscape */
+#app.land{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"logo turn icons" "play play play";gap:6px 10px;padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
+#app.land .top{display:contents}
+#app.land .logo{grid-area:logo}#app.land .icons{grid-area:icons}#app.land .turn{grid-area:turn;min-width:0}#app.land .play{grid-area:play}
+#app.land .logo img{width:32px;height:32px}#app.land .logo h1{font-size:21px}#app.land .logo h1 span{display:none}
+#app.land .ib{width:38px;height:38px}#app.land .ib svg{width:19px;height:19px}
+#app.land .tb{min-height:40px;padding:4px 14px 4px 4px;font-size:14px;gap:8px}#app.land .tb .av{width:32px;height:32px;font-size:14px}
+#app.land #table{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"w n e" "w c e";padding:6px 14px 2px;gap:2px 14px;border-radius:20px 20px 0 0}
+#app.land .seat.n,#app.land .seat.n .si{flex-direction:row;align-items:center;gap:8px}
+#app.land .av{width:34px;height:34px;font-size:15px}
+#app.land .me-area{padding:2px 10px 6px;border-radius:0 0 20px 20px}
+#app.land #hand{padding-top:14px}#app.land #hand .card.ok{translate:0 -12px}
+#app.land #pile span{display:none}
+/* tablet portrait: opponents across the top, a big trick area */
+#app.tabp #table{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"w n e" "c c c";padding:18px 22px 8px;gap:10px 16px}
+#app.tabp .seat,#app.tabp .seat.w,#app.tabp .seat.e{flex-direction:row;text-align:left;gap:12px}
+#app.tabp .seat .si{align-items:flex-start}#app.tabp .seat .nm{justify-content:flex-start}#app.tabp .voids{justify-content:flex-start}
+#app.tabp .av{width:52px;height:52px;font-size:22px}
+#app.tabp .tag{font-size:14px;padding:2px 11px}
+@media(max-height:520px) and (orientation:landscape){
+ #menu{padding:12px;overflow:auto}
+ .mbox{width:min(560px,100%);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"img h" "img s" "b b" "n n" "r r";column-gap:16px;row-gap:8px;text-align:left}
+ .mbox img{grid-area:img;width:76px;height:76px;border-radius:20px;margin:0}
+ .mbox h1{grid-area:h;font-size:34px;align-self:end}.mbox .sub{grid-area:s;margin:0;align-self:start}
+ #mCont{grid-area:b}#mNew{grid-area:n}.mbox .mrow{grid-area:r}
+ .mbtn{min-height:46px}
+}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);translate:-50% -20px;opacity:0;z-index:15;background:var(--p1);color:#fff;font-weight:600;padding:10px 18px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none;transition:opacity .3s,translate .3s;white-space:nowrap}
 #toast.show{opacity:1;translate:-50% 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -556,7 +593,7 @@ function dealIn(){
 /* ---------- drawing ---------- */
 function cardHTML(c,cls="",tag="div",attr=""){
   const s=su(c);
-  return `<${tag} class="card c${s} ${cls}" ${attr} aria-label="${RN[rk(c)]} of ${SN[s]}"><span class="ix">${RN[rk(c)]}<i>${SY[s]}</i></span><span class="pip">${SY[s]}</span></${tag}>`;
+  return `<${tag} class="card c${s} ${cls}" ${attr} aria-label="${RN[rk(c)]} of ${SN[s]}"><span class="ix${rk(c)===10?" t10":""}">${RN[rk(c)]}<i>${SY[s]}</i></span><span class="pip">${SY[s]}</span></${tag}>`;
 }
 const sortHand=h=>h.slice().sort((a,b)=>su(a)-su(b)||rk(a)-rk(b));
 function turnHTML(){
@@ -612,19 +649,29 @@ function render(){
 /* ---------- sizing: everything on one screen ---------- */
 function layout(){
   const W=innerWidth,H=innerHeight;
-  $("app").classList.toggle("wide",W>=1180&&H>=600);
-  const phone=W<=700;
-  const cw=phone?Math.max(62,Math.min(H*.13,W*.25,98)):Math.max(70,Math.min(H*.17,150));
+  const A=$("app"),wide=W>=1180&&H>=600,land=!wide&&H<=520&&W>H,phone=W<=700&&!land,tabp=!wide&&!phone&&!land&&H>W;
+  A.classList.toggle("wide",wide);A.classList.toggle("land",land);A.classList.toggle("rowt",phone||land);A.classList.toggle("tabp",tabp);
+  const cw=land?Math.max(52,Math.min(H*.19,90)):phone?Math.max(62,Math.min(H*.13,W*.25,98)):Math.max(70,Math.min(H*.17,H>=1000?172:150));
   document.documentElement.style.setProperty("--cw",cw+"px");
+  fit();
   const c=$("center").getBoundingClientRect();
-  const tw=Math.max(40,Math.min((c.height-54)/2.84,(c.width-8)/3.25,cw*1.05));
+  const tw=phone||land?Math.max(40,Math.min((c.height-34-(land?0:40))/1.42,(c.width-8-24)/4,cw*1.1)):Math.max(40,Math.min((c.height-54)/2.84,(c.width-8)/3.25,cw*1.05));
   $("center").style.setProperty("--tw",tw+"px");
   fit();
 }
 function fit(){
   const h=$("hand"),n=S?S.hands[0].length:0,c=h.querySelector(".card");if(!c)return;
-  const cw=c.offsetWidth,W=h.clientWidth-8;
-  h.style.setProperty("--ov",(n>1?Math.min(8,(W-cw*n)/(n-1)):0)+"px");
+  const cw=c.offsetWidth,W=h.clientWidth-8,A=$("app"),two=A.classList.contains("rowt")&&!A.classList.contains("land")&&n>=9;
+  h.classList.toggle("two",two);
+  if(two){
+    const k=Math.ceil(n/2),st=Math.min(cw+6,(W-cw)/(k-1));
+    h.style.setProperty("--step",st+"px");
+    h.style.gridTemplateColumns=`repeat(${k-1},${st}px) ${cw}px`;h.style.gridTemplateRows=`${Math.round(cw*1.42*.4)}px auto`;
+    [...h.children].forEach((e,i)=>e.classList.toggle("r2",i>=k&&n%2===1));
+  } else {
+    h.style.gridTemplateColumns=h.style.gridTemplateRows="";[...h.children].forEach(e=>e.classList.remove("r2"));
+    h.style.setProperty("--ov",(n>1?Math.min(8,(W-cw*n)/(n-1)):0)+"px");
+  }
 }
 const ro=new ResizeObserver(()=>layout());ro.observe($("center"));ro.observe(document.body);
 $("hand").addEventListener("click",e=>{
